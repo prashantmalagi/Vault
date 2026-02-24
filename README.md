@@ -1,4 +1,4 @@
-# 🏦 Simple Bank API (Node.js)
+# 🏦 Vault API (Node.js)
 
 A lightweight REST API for a bank — no external dependencies, pure Node.js.
 
