@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vault — Banking</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #0d0d0d;
+      --paper: #f5f0e8;
+      --cream: #ede8dc;
+      --gold: #c9a84c;
+      --gold-light: #e8d49a;
+      --red: #c0392b;
+      --green: #27704a;
+      --border: rgba(13,13,13,0.12);
+      --shadow: 0 2px 20px rgba(13,13,13,0.08);
+      --shadow-lg: 0 8px 48px rgba(13,13,13,0.15);
+    }
+
+    html { font-size: 16px; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border);
+      background: var(--paper);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: var(--ink);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .logo-icon svg { fill: var(--gold); }
+
+    .api-status {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0.6;
+    }
+
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #999;
+      transition: background 0.4s;
+    }
+    .dot.online { background: var(--green); }
+    .dot.offline { background: var(--red); }
+
+    /* ── Layout ─────────────────────────────────── */
+    .app {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      min-height: calc(100vh - 65px);
+    }
+
+    /* ── Sidebar ─────────────────────────────────── */
+    aside {
+      border-right: 1px solid var(--border);
+      padding: 28px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      background: var(--cream);
+    }
+
+    .sidebar-section {
+      padding: 0 20px 20px;
+    }
+
+    .sidebar-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.45;
+      margin-bottom: 10px;
+      padding: 0 4px;
+    }
+
+    .new-account-btn {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.15s;
+    }
+
+    .new-account-btn:hover { opacity: 0.75; }
+
+    .accounts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .account-item {
+      padding: 12px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s;
+      border: 1px solid transparent;
+      position: relative;
+    }
+
+    .account-item:hover { background: rgba(13,13,13,0.05); }
+
+    .account-item.active {
+      background: var(--paper);
+      border-color: var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .account-name {
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .account-balance-small {
+      font-size: 0.7rem;
+      opacity: 0.5;
+    }
+
+    .no-accounts {
+      font-size: 0.75rem;
+      opacity: 0.4;
+      padding: 8px 4px;
+      font-style: italic;
+    }
+
+    /* ── Main content ─────────────────────────────── */
+    main {
+      padding: 36px 44px;
+      overflow-y: auto;
+    }
+
+    /* ── Welcome state ─────────────────────────────── */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      text-align: center;
+      opacity: 0.35;
+      gap: 12px;
+    }
+
+    .welcome svg { opacity: 0.4; }
+
+    .welcome h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem;
+      font-weight: 400;
+    }
+
+    .welcome p { font-size: 0.8rem; }
+
+    /* ── Account view ─────────────────────────────── */
+    .account-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 36px;
+      gap: 20px;
+    }
+
+    .account-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2rem;
+      font-weight: 400;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .account-id-display {
+      font-size: 0.65rem;
+      letter-spacing: 0.06em;
+      opacity: 0.35;
+    }
+
+    .balance-display {
+      text-align: right;
+    }
+
+    .balance-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.4;
+      margin-bottom: 4px;
+    }
+
+    .balance-amount {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.8rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    /* ── Action buttons ─────────────────────────────── */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 36px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 9px 18px;
+      border-radius: 7px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+    .btn-primary:hover { opacity: 0.75; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: var(--cream); }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--red);
+      border-color: rgba(192,57,43,0.2);
+    }
+    .btn-danger:hover { background: rgba(192,57,43,0.06); }
+
+    /* ── Transactions ─────────────────────────────── */
+    .section-heading {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.4;
+      margin-bottom: 14px;
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .tx-item {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+      animation: slideIn 0.25s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tx-item:last-child { border-bottom: none; }
+    .tx-item:hover { background: var(--cream); }
+
+    .tx-icon {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem;
+    }
+
+    .tx-icon.deposit { background: rgba(39,112,74,0.12); color: var(--green); }
+    .tx-icon.withdrawal { background: rgba(192,57,43,0.1); color: var(--red); }
+    .tx-icon.transfer_in { background: rgba(39,112,74,0.12); color: var(--green); }
+    .tx-icon.transfer_out { background: rgba(192,57,43,0.1); color: var(--red); }
+
+    .tx-info {}
+    .tx-note { font-size: 0.82rem; font-weight: 500; }
+    .tx-date { font-size: 0.65rem; opacity: 0.38; margin-top: 2px; }
+
+    .tx-amount {
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .tx-amount.credit { color: var(--green); }
+    .tx-amount.debit  { color: var(--red); }
+
+    .no-tx {
+      padding: 32px;
+      text-align: center;
+      font-size: 0.75rem;
+      opacity: 0.35;
+      font-style: italic;
+    }
+
+    /* ── Modal ─────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(13,13,13,0.45);
+      backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--paper);
+      border-radius: 14px;
+      padding: 32px;
+      width: 380px;
+      max-width: 94vw;
+      box-shadow: var(--shadow-lg);
+      transform: scale(0.95) translateY(12px);
+      transition: transform 0.22s cubic-bezier(.34,1.56,.64,1);
+    }
+
+    .modal-overlay.open .modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .modal-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+      font-weight: 400;
+      margin-bottom: 22px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.5;
+      margin-bottom: 6px;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 10px 13px;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--gold);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .modal-actions .btn { flex: 1; justify-content: center; }
+
+    /* ── Toast ─────────────────────────────────────── */
+    .toast-container {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 9999;
+    }
+
+    .toast {
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
+      box-shadow: var(--shadow-lg);
+      animation: toastIn 0.3s cubic-bezier(.34,1.56,.64,1) forwards;
+      border-left: 3px solid transparent;
+      background: var(--ink);
+      color: var(--paper);
+      max-width: 320px;
+    }
+
+    .toast.success { border-left-color: var(--green); }
+    .toast.error   { border-left-color: var(--red); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ── Divider ─────────────────────────────────── */
+    hr.divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 28px 0;
+    }
+
+    /* ── Gold accent line ─────────────────────────── */
+    .gold-rule {
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold), transparent);
+      margin-bottom: 36px;
+      border-radius: 1px;
+    }
+
+    /* ── Scrollbar ─────────────────────────────────── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1L1 5v1h14V5L8 1zM2 7v5h2V7H2zm4 0v5h2V7H6zm4 0v5h2V7h-2zm4 0v5h-1V7h1zM1 13h14v2H1v-2z"/></svg>
+    </div>
+    Vault
+  </div>
+  <div class="api-status">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusText">connecting…</span>
+  </div>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Accounts</div>
+      <button class="new-account-btn" onclick="openModal('create')">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M6.5 1H5.5v4.5H1v1h4.5V11h1V6.5H11v-1H6.5V1z"/></svg>
+        New Account
+      </button>
+    </div>
+    <div class="sidebar-section" style="flex:1; overflow-y:auto;">
+      <div id="accountsList" class="accounts-list">
+        <div class="no-accounts">No accounts yet</div>
+      </div>
+    </div>
+  </aside>
+
+  <main id="mainContent">
+    <div class="welcome">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="currentColor"><path d="M24 4L4 16v2h40v-2L24 4zM8 22v14h4V22H8zm8 0v14h4V22h-4zm8 0v14h4V22h-4zm8 0v14h4V22h-4zM4 38h40v4H4v-4z"/></svg>
+      <h2>Select an account</h2>
+      <p>Or create a new one to get started</p>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">—</div>
+    <div id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+  const API = 'http://localhost:3000';
+  let selectedId = null;
+
+  // ── API ────────────────────────────────────────────
+  async function api(method, path, body) {
+    const res = await fetch(API + path, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Request failed');
+    return data;
+  }
+
+  // ── Status check ───────────────────────────────────
+  async function checkStatus() {
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    try {
+      await fetch(API + '/accounts');
+      dot.className = 'dot online';
+      txt.textContent = 'API online';
+    } catch {
+      dot.className = 'dot offline';
+      txt.textContent = 'API offline';
+    }
+  }
+  checkStatus();
+  setInterval(checkStatus, 8000);
+
+  // ── Toast ──────────────────────────────────────────
+  function toast(msg, type = 'success') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    document.getElementById('toastContainer').appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  // ── Accounts list ──────────────────────────────────
+  async function loadAccounts() {
+    try {
+      const accounts = await api('GET', '/accounts');
+      const list = document.getElementById('accountsList');
+      if (!accounts.length) {
+        list.innerHTML = '<div class="no-accounts">No accounts yet</div>';
+        return;
+      }
+      list.innerHTML = accounts.map(a => `
+        <div class="account-item ${a.id === selectedId ? 'active' : ''}" onclick="selectAccount('${a.id}')">
+          <div class="account-name">${esc(a.name)}</div>
+          <div class="account-balance-small">$${fmt(a.balance)}</div>
+        </div>
+      `).join('');
+    } catch(e) {
+      toast('Could not load accounts', 'error');
+    }
+  }
+
+  async function selectAccount(id) {
+    selectedId = id;
+    await loadAccounts();
+    try {
+      const [acc, txs] = await Promise.all([
+        api('GET', `/accounts/${id}`),
+        api('GET', `/accounts/${id}/transactions`),
+      ]);
+      renderAccount(acc, txs);
+    } catch(e) {
+      toast(e.message, 'error');
+    }
+  }
+
+  function renderAccount(acc, txs) {
+    const isCredit = t => t.type === 'deposit' || t.type === 'transfer_in';
+    const icons = {
+      deposit: '↓', withdrawal: '↑', transfer_in: '←', transfer_out: '→'
+    };
+    const labels = {
+      deposit: 'Deposit', withdrawal: 'Withdrawal',
+      transfer_in: 'Transfer In', transfer_out: 'Transfer Out'
+    };
+
+    document.getElementById('mainContent').innerHTML = `
+      <div class="gold-rule"></div>
+      <div class="account-header">
+        <div>
+          <div class="account-title">${esc(acc.name)}</div>
+          <div class="account-id-display">${acc.id}</div>
+        </div>
+        <div class="balance-display">
+          <div class="balance-label">Balance</div>
+          <div class="balance-amount" id="liveBalance">$${fmt(acc.balance)}</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" onclick="openModal('deposit')">↓ Deposit</button>
+        <button class="btn btn-outline" onclick="openModal('withdraw')">↑ Withdraw</button>
+        <button class="btn btn-outline" onclick="openModal('transfer')">→ Transfer</button>
+        <button class="btn btn-danger" onclick="openModal('close')" style="margin-left:auto">✕ Close Account</button>
+      </div>
+
+      <div class="section-heading">Transaction History</div>
+      <div class="tx-list">
+        ${txs.length === 0
+          ? '<div class="no-tx">No transactions yet</div>'
+          : [...txs].reverse().map(t => `
+            <div class="tx-item">
+              <div class="tx-icon ${t.type}">${icons[t.type] || '•'}</div>
+              <div class="tx-info">
+                <div class="tx-note">${t.note || labels[t.type] || t.type}</div>
+                <div class="tx-date">${new Date(t.date).toLocaleString()}</div>
+              </div>
+              <div class="tx-amount ${isCredit(t) ? 'credit' : 'debit'}">
+                ${isCredit(t) ? '+' : '-'}$${fmt(t.amount)}
+              </div>
+            </div>
+          `).join('')
+        }
+      </div>
+    `;
+  }
+
+  // ── Modals ─────────────────────────────────────────
+  function openModal(type) {
+    const overlay = document.getElementById('modalOverlay');
+    const title   = document.getElementById('modalTitle');
+    const body    = document.getElementById('modalBody');
+    const actions = document.getElementById('modalActions');
+
+    if (type === 'create') {
+      title.textContent = 'New Account';
+      body.innerHTML = `
+        <div class="field"><label>Full Name</label><input id="f_name" type="text" placeholder="e.g. Jane Smith" autofocus /></div>
+        <div class="field"><label>Initial Deposit ($)</label><input id="f_init" type="number" placeholder="0.00" min="0" /></div>
+      `;
+      actions.innerHTML = `
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="doCreate()">Create</button>
+      `;
+    } else if (type === 'deposit') {
+      title.textContent = 'Deposit';
+      body.innerHTML = `
+        <div class="field"><label>Amount ($)</label><input id="f_amount" type="number" placeholder="0.00" min="0.01" autofocus /></div>
+        <div class="field"><label>Note (optional)</label><input id="f_note" type="text" placeholder="e.g. Paycheck" /></div>
+      `;
+      actions.innerHTML = `
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="doDeposit()">Deposit</button>
+      `;
+    } else if (type === 'withdraw') {
+      title.textContent = 'Withdraw';
+      body.innerHTML = `
+        <div class="field"><label>Amount ($)</label><input id="f_amount" type="number" placeholder="0.00" min="0.01" autofocus /></div>
+        <div class="field"><label>Note (optional)</label><input id="f_note" type="text" placeholder="e.g. ATM" /></div>
+      `;
+      actions.innerHTML = `
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="doWithdraw()">Withdraw</button>
+      `;
+    } else if (type === 'transfer') {
+      title.textContent = 'Transfer';
+      // load accounts for dropdown
+      api('GET', '/accounts').then(accounts => {
+        const others = accounts.filter(a => a.id !== selectedId);
+        body.innerHTML = `
+          <div class="field">
+            <label>To Account</label>
+            <select id="f_toId">
+              ${others.length === 0
+                ? '<option disabled selected>No other accounts</option>'
+                : others.map(a => `<option value="${a.id}">${esc(a.name)} — $${fmt(a.balance)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Amount ($)</label><input id="f_amount" type="number" placeholder="0.00" min="0.01" /></div>
+          <div class="field"><label>Note (optional)</label><input id="f_note" type="text" placeholder="e.g. Rent" /></div>
+        `;
+        if (others.length === 0) {
+          actions.innerHTML = `<button class="btn btn-outline" onclick="closeModal()" style="flex:1">Close</button>`;
+        }
+      });
+      body.innerHTML = `<div style="opacity:0.4;font-size:0.8rem">Loading accounts…</div>`;
+      actions.innerHTML = `
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="doTransfer()">Transfer</button>
+      `;
+    } else if (type === 'close') {
+      title.textContent = 'Close Account';
+      body.innerHTML = `<p style="font-size:0.85rem;opacity:0.65;line-height:1.6">This will permanently close the account. Balance must be $0.00 before closing.</p>`;
+      actions.innerHTML = `
+        <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="doClose()">Close Account</button>
+      `;
+    }
+
+    overlay.classList.add('open');
+    setTimeout(() => {
+      const first = body.querySelector('input, select');
+      if (first) first.focus();
+    }, 200);
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  function closeModalOutside(e) {
+    if (e.target === document.getElementById('modalOverlay')) closeModal();
+  }
+
+  // ── Actions ────────────────────────────────────────
+  async function doCreate() {
+    const name = document.getElementById('f_name').value.trim();
+    const init = parseFloat(document.getElementById('f_init').value) || 0;
+    if (!name) { toast('Name is required', 'error'); return; }
+    try {
+      const acc = await api('POST', '/accounts', { name, initialDeposit: init });
+      closeModal();
+      toast(`Account created for ${acc.name}`);
+      await loadAccounts();
+      selectAccount(acc.id);
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  async function doDeposit() {
+    const amount = parseFloat(document.getElementById('f_amount').value);
+    const note   = document.getElementById('f_note').value.trim();
+    if (!amount || amount <= 0) { toast('Enter a valid amount', 'error'); return; }
+    try {
+      const res = await api('POST', `/accounts/${selectedId}/deposit`, { amount, note });
+      closeModal();
+      toast(`Deposited $${fmt(amount)}`);
+      document.getElementById('liveBalance').textContent = `$${fmt(res.balance)}`;
+      await selectAccount(selectedId);
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  async function doWithdraw() {
+    const amount = parseFloat(document.getElementById('f_amount').value);
+    const note   = document.getElementById('f_note').value.trim();
+    if (!amount || amount <= 0) { toast('Enter a valid amount', 'error'); return; }
+    try {
+      const res = await api('POST', `/accounts/${selectedId}/withdraw`, { amount, note });
+      closeModal();
+      toast(`Withdrew $${fmt(amount)}`);
+      await selectAccount(selectedId);
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  async function doTransfer() {
+    const toId  = document.getElementById('f_toId')?.value;
+    const amount = parseFloat(document.getElementById('f_amount').value);
+    const note   = document.getElementById('f_note').value.trim();
+    if (!toId)  { toast('Select a target account', 'error'); return; }
+    if (!amount || amount <= 0) { toast('Enter a valid amount', 'error'); return; }
+    try {
+      await api('POST', '/transfer', { fromId: selectedId, toId, amount, note });
+      closeModal();
+      toast(`Transferred $${fmt(amount)}`);
+      await selectAccount(selectedId);
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  async function doClose() {
+    try {
+      await api('DELETE', `/accounts/${selectedId}`);
+      closeModal();
+      toast('Account closed');
+      selectedId = null;
+      document.getElementById('mainContent').innerHTML = `
+        <div class="welcome">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="currentColor"><path d="M24 4L4 16v2h40v-2L24 4zM8 22v14h4V22H8zm8 0v14h4V22h-4zm8 0v14h4V22h-4zm8 0v14h4V22h-4zM4 38h40v4H4v-4z"/></svg>
+          <h2>Select an account</h2>
+          <p>Or create a new one to get started</p>
+        </div>`;
+      await loadAccounts();
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  // ── Keyboard ───────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // ── Helpers ────────────────────────────────────────
+  function fmt(n) { return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // ── Init ───────────────────────────────────────────
+  loadAccounts();
+</script>
+</body>
+</html>
